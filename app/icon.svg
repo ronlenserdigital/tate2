@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Revive</title>
+  <rect width="128" height="128" rx="18" fill="#2C4638"/>
+  <g transform="translate(20 20) scale(4.4)" fill="none" stroke="#F4ECD5" stroke-width="2">
+    <rect x="1.5" y="1.5" width="17" height="17" rx="1.25"/>
+    <path d="M14 12.25 H7.25 a2.25 2.25 0 0 1 -2.25 -2.25 V7.75" stroke-linecap="square"/>
+    <path d="M3.1 9.25 L5 7.5 L6.9 9.25" stroke-linecap="square" stroke-linejoin="miter"/>
+  </g>
+</svg>

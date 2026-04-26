@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENT
+  ADMIN
+}
+
+enum SubscriptionStatus {
+  INACTIVE
+  SETUP_PAID
+  ACTIVE
+  CANCELED
+}
+
+enum ContactStatus {
+  ACTIVE
+  OPTED_OUT
+}
+
+enum CampaignStatus {
+  DRAFT
+  GENERATING
+  READY
+  SENDING
+  COMPLETE
+}
+
+enum CampaignContactStatus {
+  PENDING
+  SENT
+  FAILED
+  OPTED_OUT
+}
+
+model Account {
+  id                 String             @id @default(cuid())
+  clerkUserId        String             @unique
+  email              String             @unique
+  role               Role               @default(CLIENT)
+  stripeCustomerId   String?
+  subscriptionStatus SubscriptionStatus @default(INACTIVE)
+  createdAt          DateTime           @default(now())
+  business           Business?
+}
+
+model Business {
+  id               String     @id @default(cuid())
+  accountId        String     @unique
+  account          Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name             String
+  ownerName        String
+  ownerPhone       String
+  twilioFromNumber String?
+  voiceNotes       String     @default("")
+  calendlyUrl      String     @default("")
+  warmKeywords     String[]   @default(["book", "schedule", "appointment", "come out", "estimate", "this week", "tomorrow", "available", "yes", "sounds good"])
+  dormantDays      Int        @default(90)
+  createdAt        DateTime   @default(now())
+  contacts         Contact[]
+  campaigns        Campaign[]
+}
+
+model Contact {
+  id               String            @id @default(cuid())
+  businessId       String
+  business         Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name             String
+  phone            String
+  email            String?
+  lastServiceDate  DateTime?
+  serviceType      String?
+  totalSpend       Float?
+  notes            String?
+  isDormant        Boolean           @default(true)
+  priorityScore    Int               @default(50)
+  segment          String            @default("standard_dormant")
+  segmentReason    String            @default("")
+  status           ContactStatus     @default(ACTIVE)
+  createdAt        DateTime          @default(now())
+  campaignContacts CampaignContact[]
+  conversation     Conversation?
+
+  @@unique([businessId, phone])
+  @@index([businessId, isDormant, priorityScore(sort: Desc)])
+}
+
+model Campaign {
+  id         String            @id @default(cuid())
+  businessId String
+  business   Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  status     CampaignStatus    @default(DRAFT)
+  sentCount  Int               @default(0)
+  replyCount Int               @default(0)
+  warmLeads  Int               @default(0)
+  createdAt  DateTime          @default(now())
+  contacts   CampaignContact[]
+}
+
+model CampaignContact {
+  id          String                @id @default(cuid())
+  campaignId  String
+  campaign    Campaign              @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId   String
+  contact     Contact               @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  messageBody String
+  twilioSid   String?
+  sentAt      DateTime?
+  status      CampaignContactStatus @default(PENDING)
+
+  @@unique([campaignId, contactId])
+}
+
+model Conversation {
+  id           String   @id @default(cuid())
+  contactId    String   @unique
+  contact      Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  messagesJson Json     @default("[]")
+  isWarmLead   Boolean  @default(false)
+  lastActivity DateTime @default(now())
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  phone     String
+  direction String
+  body      String
+  meta      Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([phone])
+  @@index([createdAt])
+}
